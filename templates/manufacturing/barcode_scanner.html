@@ -1,0 +1,687 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Barcode & QR Scanner · NIRMANIX{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'manufacturing/scanner.css' %}">
+{% endblock %}
+
+{% block content %}
+<main class="scanner-page" data-lookup-url="{% url 'barcode_lookup' %}"
+    data-adjust-url="{% url 'barcode_stock_adjustment' %}">
+
+    <section class="scanner-heading">
+        <div>
+            <div class="section-kicker">RAPID INVENTORY OPERATIONS</div>
+            <h1>Barcode &amp; QR Scanner</h1>
+            <p>Scan an item label to look up its NIRMANIX SKU and current stock.</p>
+        </div>
+
+        <div class="scanner-heading-actions">
+            {% if can_add_product %}
+            <a class="btn btn-light" href="{% url 'record_create' 'products' %}">
+                ＋ Add Product
+            </a>
+            {% endif %}
+
+            {% if can_view_materials %}
+            <a class="btn btn-primary" href="{% url 'records' 'materials' %}">
+                View Materials
+            </a>
+            {% endif %}
+        </div>
+    </section>
+
+    <section class="scanner-grid">
+        <article class="panel scanner-card">
+            <header class="scanner-card-heading">
+                <div>
+                    <span class="scanner-icon" aria-hidden="true">▦</span>
+                    <h2>Live Camera Viewfinder</h2>
+                    <p>Supports QR codes and common product barcodes.</p>
+                </div>
+
+                <span class="scanner-status" id="cameraStatus">
+                    <i></i> Idle
+                </span>
+            </header>
+
+            <div class="scanner-controls">
+                <button class="btn btn-primary" id="startCamera" type="button">
+                    ▣ Start Camera
+                </button>
+
+                <button class="btn btn-light" id="scanImage" type="button">
+                    ▧ Scan Image
+                </button>
+
+                <input id="imageFile" type="file" accept="image/*" hidden>
+            </div>
+
+            <div class="camera-stage" id="cameraStage">
+                <video id="cameraVideo" playsinline muted></video>
+
+                <div id="html5QrReader" class="html5-qr-reader" hidden></div>
+
+                <div class="camera-idle" id="cameraIdle">
+                    <span class="camera-target">▣</span>
+                    <strong>Camera is idle</strong>
+                    <span>Start the camera or upload a barcode/QR image.</span>
+                </div>
+
+                <div class="camera-frame" aria-hidden="true"></div>
+            </div>
+
+            <div class="manual-lookup">
+                <label for="manualCode">
+                    Or enter a SKU / barcode manually
+                </label>
+
+                <div class="manual-lookup-row">
+                    <input id="manualCode" class="form-control" autocomplete="off" placeholder="Example: RM-FAB-001">
+
+                    <button class="btn btn-primary" id="lookupButton" type="button">
+                        Look up
+                    </button>
+                </div>
+
+                <small>For a QR or barcode, encode the item's exact SKU.</small>
+            </div>
+
+            <p class="scanner-feedback" id="scannerFeedback" role="status" aria-live="polite"></p>
+        </article>
+
+        <div class="scanner-side">
+            <article class="panel selected-item-card" id="selectedCard">
+                <div class="selected-empty" id="selectedEmpty">
+                    <span class="selected-empty-icon">▦</span>
+                    <h2>No Item Selected</h2>
+                    <p>
+                        Scan a label or enter its SKU to view item and stock details.
+                    </p>
+                </div>
+
+                <div id="selectedDetails" hidden>
+                    <div class="selected-title-row">
+                        <div>
+                            <div class="section-kicker" id="itemKind">
+                                INVENTORY ITEM
+                            </div>
+                            <h2 id="itemName">—</h2>
+                        </div>
+
+                        <span class="item-unit" id="itemUnit">pcs</span>
+                    </div>
+
+                    <div class="item-sku" id="itemSku">—</div>
+
+                    <div class="stock-readout">
+                        <span>On-hand stock</span>
+                        <strong>
+                            <b id="itemStock">0</b>
+                            <small id="itemStockUnit">pcs</small>
+                        </strong>
+                    </div>
+
+                    <div class="stock-readout stock-readout-muted">
+                        <span>Reorder level</span>
+                        <strong>
+                            <b id="itemReorder">0</b>
+                            <small id="itemReorderUnit">pcs</small>
+                        </strong>
+                    </div>
+
+                    {% if can_adjust_stock %}
+                    <form id="adjustForm" class="stock-adjust-form">
+                        {% csrf_token %}
+
+                        <input type="hidden" id="adjustItemId" name="item_id">
+
+                        <input type="hidden" id="adjustKind" name="kind">
+
+                        <label for="movementDirection">
+                            Record a stock movement
+                        </label>
+
+                        <div class="adjust-fields">
+                            <select class="form-control" id="movementDirection" name="direction">
+                                <option value="in">Stock received (+)</option>
+                                <option value="out">Stock issued (−)</option>
+                            </select>
+
+                            <input class="form-control" type="number" name="quantity" id="movementQuantity" min="0.001"
+                                step="0.001" placeholder="Quantity" required>
+                        </div>
+
+                        <input class="form-control" type="text" name="note" maxlength="255"
+                            placeholder="Note (optional)">
+
+                        <button class="btn btn-primary w-100" type="submit">
+                            Save Stock Movement
+                        </button>
+                    </form>
+                    {% endif %}
+                </div>
+            </article>
+
+            <article class="panel scan-history-card">
+                <header class="history-heading">
+                    <div>
+                        <h2>Session Scan History</h2>
+                        <p>Items scanned in this browser session</p>
+                    </div>
+
+                    <button type="button" class="history-clear" id="clearHistory">
+                        Clear
+                    </button>
+                </header>
+
+                <div class="history-list" id="historyList">
+                    <p class="history-empty" id="historyEmpty">
+                        No scans recorded yet during this session.
+                    </p>
+                </div>
+            </article>
+        </div>
+    </section>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+
+<script>
+    (() => {
+        const page = document.querySelector(".scanner-page");
+        const video = document.getElementById("cameraVideo");
+        const idle = document.getElementById("cameraIdle");
+        const status = document.getElementById("cameraStatus");
+        const feedback = document.getElementById("scannerFeedback");
+        const codeInput = document.getElementById("manualCode");
+        const startCameraButton = document.getElementById("startCamera");
+
+        const lookupUrl = page.dataset.lookupUrl;
+        const adjustUrl = page.dataset.adjustUrl;
+
+        let stream = null;
+        let detector = null;
+        let scanTimer = null;
+        let currentItem = null;
+        let lastDetected = "";
+        let lastDetectedAt = 0;
+        let html5QrScanner = null;
+        let html5QrRunning = false;
+
+        const supportedFormats = [
+            "qr_code",
+            "code_128",
+            "code_39",
+            "code_93",
+            "ean_13",
+            "ean_8",
+            "upc_a",
+            "upc_e",
+            "codabar",
+            "itf",
+            "data_matrix"
+        ];
+
+        function setFeedback(message, isError = false) {
+            feedback.textContent = message;
+            feedback.classList.toggle("is-error", isError);
+        }
+
+        function setCameraStatus(label, active = false) {
+            status.lastChild.textContent = " " + label;
+            status.classList.toggle("is-active", active);
+        }
+
+        async function lookup(code) {
+            const cleaned = (code || "").trim();
+
+            if (!cleaned) {
+                setFeedback("Scan a label or enter an SKU first.", true);
+                return;
+            }
+
+            setFeedback("Looking up " + cleaned + "…");
+
+            try {
+                const response = await fetch(
+                    lookupUrl + "?code=" + encodeURIComponent(cleaned),
+                    {
+                        headers: {
+                            "X-Requested-With": "XMLHttpRequest"
+                        },
+                        credentials: "same-origin"
+                    }
+                );
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.error || "Item not found.");
+                }
+
+                currentItem = data;
+                renderItem(data);
+                codeInput.value = data.sku;
+                setFeedback("Item found: " + data.name);
+                addHistory(data);
+            } catch (error) {
+                currentItem = null;
+                document.getElementById("selectedDetails").hidden = true;
+                document.getElementById("selectedEmpty").hidden = false;
+
+                setFeedback(
+                    error.message || "Could not find the item.",
+                    true
+                );
+            }
+        }
+
+        function renderItem(item) {
+            document.getElementById("selectedEmpty").hidden = true;
+            document.getElementById("selectedDetails").hidden = false;
+
+            document.getElementById("itemKind").textContent =
+                item.kind === "material"
+                    ? "RAW MATERIAL"
+                    : "FINISHED PRODUCT";
+
+            document.getElementById("itemName").textContent = item.name;
+            document.getElementById("itemSku").textContent = item.sku;
+            document.getElementById("itemUnit").textContent = item.unit;
+            document.getElementById("itemStock").textContent = item.stock;
+            document.getElementById("itemStockUnit").textContent = item.unit;
+            document.getElementById("itemReorder").textContent =
+                item.reorder_level;
+            document.getElementById("itemReorderUnit").textContent = item.unit;
+
+            const idField = document.getElementById("adjustItemId");
+
+            if (idField) {
+                idField.value = item.id;
+                document.getElementById("adjustKind").value = item.kind;
+                document.getElementById("adjustForm").hidden =
+                    !item.can_adjust;
+            }
+        }
+
+        function addHistory(item, movement = "") {
+            const list = document.getElementById("historyList");
+            const empty = document.getElementById("historyEmpty");
+
+            if (empty) {
+                empty.remove();
+            }
+
+            const row = document.createElement("div");
+            row.className = "history-row";
+
+            const name = document.createElement("strong");
+            name.textContent = item.name;
+
+            const sku = document.createElement("span");
+            sku.textContent =
+                item.sku +
+                " · " +
+                (item.kind === "material" ? "Material" : "Product");
+
+            const time = document.createElement("small");
+            time.textContent =
+                new Date().toLocaleTimeString([], {
+                    hour: "2-digit",
+                    minute: "2-digit"
+                }) +
+                (movement ? " · " + movement : "");
+
+            row.append(name, sku, time);
+            list.prepend(row);
+
+            while (list.children.length > 10) {
+                list.lastElementChild.remove();
+            }
+        }
+
+        async function createDetector() {
+            if ("BarcodeDetector" in window) {
+                try {
+                    const formats =
+                        await BarcodeDetector.getSupportedFormats();
+
+                    const selectedFormats = supportedFormats.filter(
+                        format => formats.includes(format)
+                    );
+
+                    if (selectedFormats.length) {
+                        detector = new BarcodeDetector({
+                            formats: selectedFormats
+                        });
+                        return;
+                    }
+                } catch (error) {
+                    detector = null;
+                }
+            }
+
+            if (!window.Html5Qrcode) {
+                throw new Error(
+                    "Scanner library load hoyni. Internet check kore page refresh koro."
+                );
+            }
+
+            detector = null;
+
+            if (!html5QrScanner) {
+                html5QrScanner = new Html5Qrcode("html5QrReader", {
+                    formatsToSupport: [
+                        Html5QrcodeSupportedFormats.QR_CODE,
+                        Html5QrcodeSupportedFormats.CODE_128,
+                        Html5QrcodeSupportedFormats.CODE_39,
+                        Html5QrcodeSupportedFormats.CODE_93,
+                        Html5QrcodeSupportedFormats.EAN_13,
+                        Html5QrcodeSupportedFormats.EAN_8,
+                        Html5QrcodeSupportedFormats.UPC_A,
+                        Html5QrcodeSupportedFormats.UPC_E,
+                        Html5QrcodeSupportedFormats.ITF,
+                        Html5QrcodeSupportedFormats.DATA_MATRIX
+                    ]
+                });
+            }
+        }
+
+        async function handleDetectedCode(rawValue) {
+            const value = (rawValue || "").trim();
+            const now = Date.now();
+
+            if (
+                value &&
+                (value !== lastDetected || now - lastDetectedAt > 2500)
+            ) {
+                lastDetected = value;
+                lastDetectedAt = now;
+                codeInput.value = value;
+                await lookup(value);
+            }
+        }
+
+        async function scanVideoFrame() {
+            if (!stream || video.readyState < 2 || !detector) {
+                return;
+            }
+
+            try {
+                const codes = await detector.detect(video);
+
+                if (codes.length && codes[0].rawValue) {
+                    await handleDetectedCode(codes[0].rawValue);
+                }
+            } catch (error) {
+                setFeedback(
+                    "Camera frame pora jayni. Barcode-ta steady rekhe abar try koro.",
+                    true
+                );
+            }
+
+            if (stream) {
+                scanTimer = window.setTimeout(scanVideoFrame, 180);
+            }
+        }
+
+        async function stopCamera() {
+            if (scanTimer) {
+                window.clearTimeout(scanTimer);
+            }
+
+            scanTimer = null;
+
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
+            }
+
+            stream = null;
+            video.srcObject = null;
+            video.hidden = true;
+
+            if (html5QrRunning && html5QrScanner) {
+                try {
+                    await html5QrScanner.stop();
+                } catch (error) {
+                    // Camera may already have stopped.
+                }
+
+                html5QrRunning = false;
+            }
+
+            if (html5QrScanner) {
+                try {
+                    html5QrScanner.clear();
+                } catch (error) {
+                    // Scanner may already be cleared.
+                }
+            }
+
+            document.getElementById("html5QrReader").hidden = true;
+            idle.hidden = false;
+            startCameraButton.textContent = "▣ Start Camera";
+            setCameraStatus("Idle");
+        }
+
+        document
+            .getElementById("lookupButton")
+            .addEventListener("click", () => {
+                lookup(codeInput.value);
+            });
+
+        codeInput.addEventListener("keydown", event => {
+            if (event.key === "Enter") {
+                event.preventDefault();
+                lookup(codeInput.value);
+            }
+        });
+
+        startCameraButton.addEventListener("click", async event => {
+            if (stream || html5QrRunning) {
+                await stopCamera();
+                return;
+            }
+
+            const button = event.currentTarget;
+
+            try {
+                await createDetector();
+                idle.hidden = true;
+
+                if (detector) {
+                    stream = await navigator.mediaDevices.getUserMedia({
+                        video: {
+                            facingMode: { ideal: "environment" }
+                        },
+                        audio: false
+                    });
+
+                    video.srcObject = stream;
+                    video.hidden = false;
+                    await video.play();
+                    scanVideoFrame();
+                } else {
+                    document.getElementById("html5QrReader").hidden = false;
+
+                    await html5QrScanner.start(
+                        { facingMode: "environment" },
+                        {
+                            fps: 10,
+                            qrbox: (width, height) => ({
+                                width: Math.floor(width * 0.78),
+                                height: Math.floor(height * 0.58)
+                            })
+                        },
+                        handleDetectedCode,
+                        () => { }
+                    );
+
+                    html5QrRunning = true;
+                }
+
+                button.textContent = "■ Stop Camera";
+                setCameraStatus("Scanning", true);
+                setFeedback(
+                    "Camera ready. Hold the barcode or QR code steady inside the frame."
+                );
+            } catch (error) {
+                await stopCamera();
+
+                const message = error.name === "NotAllowedError"
+                    ? "Camera permission blocked. Browser settings theke camera Allow koro."
+                    : (error.message || "Camera start kora jayni.");
+
+                setFeedback(message, true);
+                setCameraStatus("Unavailable");
+            }
+        });
+
+        document
+            .getElementById("scanImage")
+            .addEventListener("click", () => {
+                document.getElementById("imageFile").click();
+            });
+
+        document
+            .getElementById("imageFile")
+            .addEventListener("change", async event => {
+                const file = event.target.files[0];
+
+                if (!file) {
+                    return;
+                }
+
+                try {
+                    if (stream || html5QrRunning) {
+                        await stopCamera();
+                    }
+
+                    await createDetector();
+
+                    if (detector) {
+                        const bitmap = await createImageBitmap(file);
+                        const codes = await detector.detect(bitmap);
+                        bitmap.close();
+
+                        if (!codes.length) {
+                            throw new Error(
+                                "Image-e kono barcode ba QR code paoa jayni."
+                            );
+                        }
+
+                        await lookup(codes[0].rawValue);
+                    } else {
+                        const decodedText = await html5QrScanner.scanFile(
+                            file,
+                            false
+                        );
+
+                        await lookup(decodedText);
+                    }
+                } catch (error) {
+                    setFeedback(
+                        error.message || "Image scan kora jayni.",
+                        true
+                    );
+                } finally {
+                    event.target.value = "";
+                }
+            });
+
+        const adjustForm = document.getElementById("adjustForm");
+
+        if (adjustForm) {
+            adjustForm.addEventListener("submit", async event => {
+                event.preventDefault();
+
+                if (!currentItem) {
+                    return;
+                }
+
+                const button = adjustForm.querySelector(
+                    'button[type="submit"]'
+                );
+
+                button.disabled = true;
+
+                try {
+                    const response = await fetch(adjustUrl, {
+                        method: "POST",
+                        body: new FormData(adjustForm),
+                        headers: {
+                            "X-Requested-With": "XMLHttpRequest"
+                        },
+                        credentials: "same-origin"
+                    });
+
+                    const data = await response.json();
+
+                    if (!response.ok) {
+                        throw new Error(
+                            data.error || "Stock movement save kora jayni."
+                        );
+                    }
+
+                    currentItem.stock = data.stock;
+                    renderItem(currentItem);
+
+                    const direction =
+                        document.getElementById("movementDirection").value;
+
+                    addHistory(
+                        currentItem,
+                        direction === "in"
+                            ? "Stock received"
+                            : "Stock issued"
+                    );
+
+                    setFeedback(
+                        "Stock movement saved. New stock: " +
+                        data.stock +
+                        " " +
+                        data.unit +
+                        "."
+                    );
+
+                    adjustForm.reset();
+
+                    document.getElementById("adjustItemId").value =
+                        currentItem.id;
+
+                    document.getElementById("adjustKind").value =
+                        currentItem.kind;
+                } catch (error) {
+                    setFeedback(error.message, true);
+                } finally {
+                    button.disabled = false;
+                }
+            });
+        }
+
+        document
+            .getElementById("clearHistory")
+            .addEventListener("click", () => {
+                document.getElementById("historyList").innerHTML =
+                    '<p class="history-empty" id="historyEmpty">' +
+                    "No scans recorded yet during this session." +
+                    "</p>";
+            });
+
+        window.addEventListener("pagehide", () => {
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
+            }
+
+            if (html5QrRunning && html5QrScanner) {
+                html5QrScanner.stop();
+            }
+        });
+    })();
+</script>
+{% endblock %}

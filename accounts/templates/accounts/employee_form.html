@@ -1,0 +1,266 @@
+{% extends "base.html" %}
+
+{% block title %}
+{{ page_title }} · NIRMANIX
+{% endblock %}
+
+{% block content %}
+
+<!-- PAGE HEADER -->
+
+<section class="page-heading">
+
+    <div>
+        <div class="section-kicker">
+            ADMINISTRATION
+        </div>
+
+        <h1>{{ page_title }}</h1>
+
+        <p>
+            Manage employee information,
+            login credentials and ERP access.
+        </p>
+    </div>
+
+    <a href="{% url 'accounts:employee_list' %}" class="btn btn-light">
+        ← Back to Employees
+    </a>
+
+</section>
+
+
+<!-- EMPLOYEE FORM -->
+
+<div class="panel form-panel employee-form-panel">
+
+    <div class="employee-form-heading">
+
+        <h3>Employee Information</h3>
+
+        <p>
+            Enter the required details below.
+            Fields marked with * are required.
+        </p>
+
+    </div>
+
+    <form method="post" id="employeeForm">
+
+        {% csrf_token %}
+
+        <!-- FORM ERRORS -->
+
+        {% if form.non_field_errors %}
+
+        <div class="alert alert-danger">
+            {{ form.non_field_errors }}
+        </div>
+
+        {% endif %}
+
+
+        <!-- FORM FIELDS -->
+
+        <div class="form-grid employee-form-grid">
+
+            {% for field in form %}
+
+            <div class="form-field">
+
+                {% if field.field.widget.input_type == 'checkbox' %}
+
+                <div class="employee-checkbox">
+
+                    {{ field }}
+
+                    <label for="{{ field.id_for_label }}">
+                        {{ field.label }}
+                    </label>
+
+                </div>
+
+                {% else %}
+
+                <label class="form-label" for="{{ field.id_for_label }}">
+
+                    {{ field.label }}
+
+                    {% if field.field.required %}
+                    <span class="required">*</span>
+                    {% endif %}
+
+                </label>
+
+                {{ field }}
+
+                {% endif %}
+
+
+                <!-- HELP TEXT -->
+
+                {% if field.help_text %}
+
+                <small class="form-text">
+                    {{ field.help_text }}
+                </small>
+
+                {% endif %}
+
+
+                <!-- FIELD ERRORS -->
+
+                {% for error in field.errors %}
+
+                <small class="field-error">
+                    {{ error }}
+                </small>
+
+                {% endfor %}
+
+            </div>
+
+            {% endfor %}
+
+        </div>
+
+
+        <!-- ACTION BUTTONS -->
+
+        <div class="form-actions employee-form-actions">
+
+            <button type="submit" class="btn btn-primary">
+
+                {{ submit_label }}
+
+            </button>
+
+            <a href="{% url 'accounts:employee_list' %}" class="btn btn-light">
+
+                Cancel
+
+            </a>
+
+        </div>
+
+    </form>
+
+</div>
+
+
+<!-- PAGE STYLES -->
+
+<style>
+    .employee-form-panel {
+        max-width: 1000px;
+        padding: 28px;
+    }
+
+    .employee-form-heading {
+        margin-bottom: 28px;
+        padding-bottom: 18px;
+        border-bottom: 1px solid var(--border, rgba(128, 128, 128, .2));
+    }
+
+    .employee-form-heading h3 {
+        margin: 0 0 8px;
+        font-size: 21px;
+        font-weight: 700;
+    }
+
+    .employee-form-heading p {
+        margin: 0;
+        font-size: 13px;
+        opacity: .7;
+        line-height: 1.6;
+    }
+
+    .employee-form-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 22px;
+    }
+
+    .employee-form-grid .form-field {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        gap: 7px;
+    }
+
+    .employee-form-grid input:not([type="checkbox"]),
+    .employee-form-grid select,
+    .employee-form-grid textarea {
+        width: 100%;
+        min-height: 44px;
+        box-sizing: border-box;
+    }
+
+    .employee-form-grid .form-label {
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    .employee-form-grid .required {
+        color: #e05252;
+        margin-left: 4px;
+    }
+
+    .employee-form-grid .form-text {
+        font-size: 11px;
+        opacity: .7;
+        line-height: 1.5;
+    }
+
+    .employee-form-grid .field-error {
+        font-size: 12px;
+        color: #e05252;
+    }
+
+    .employee-checkbox {
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        gap: 10px;
+        padding-top: 10px;
+    }
+
+    .employee-checkbox input {
+        width: 17px;
+        height: 17px;
+    }
+
+    .employee-checkbox label {
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+    .employee-form-actions {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-top: 30px;
+        padding-top: 20px;
+        border-top: 1px solid var(--border, rgba(128, 128, 128, .2));
+    }
+
+    @media (max-width: 700px) {
+
+        .employee-form-panel {
+            padding: 18px;
+        }
+
+        .employee-form-grid {
+            grid-template-columns: 1fr;
+            gap: 17px;
+        }
+
+        .employee-form-actions {
+            flex-wrap: wrap;
+        }
+
+    }
+</style>
+
+{% endblock %}

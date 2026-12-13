@@ -1,0 +1,89 @@
+
+{% extends "base.html" %}
+
+{% block title %}
+    {{ title }} · NIRMANIX
+{% endblock %}
+
+{% block content %}
+
+<section class="page-heading">
+    <div>
+        <div class="section-kicker">RECORD MANAGEMENT</div>
+        <h1>{{ title }}</h1>
+        <p>Enter the information below and save your changes.</p>
+    </div>
+
+    <a class="btn btn-light"
+       href="{% url 'records' section %}">
+        ← Back to list
+    </a>
+</section>
+
+<div class="panel form-panel">
+
+    <form method="post" novalidate>
+
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+            <div class="alert alert-danger">
+                {{ form.non_field_errors }}
+            </div>
+        {% endif %}
+
+        <div class="form-grid">
+
+            {% for field in form %}
+
+                <div class="form-field">
+
+                    <label class="form-label"
+                           for="{{ field.id_for_label }}">
+
+                        {{ field.label }}
+
+                        {% if field.field.required %}
+                            <span class="required">*</span>
+                        {% endif %}
+
+                    </label>
+
+                    {{ field }}
+
+                    {% if field.help_text %}
+                        <small class="form-text">
+                            {{ field.help_text }}
+                        </small>
+                    {% endif %}
+
+                    {% for error in field.errors %}
+                        <small class="field-error">
+                            {{ error }}
+                        </small>
+                    {% endfor %}
+
+                </div>
+
+            {% endfor %}
+
+        </div>
+
+        <div class="form-actions">
+
+            <button type="submit" class="btn btn-primary px-4">
+                Save Record
+            </button>
+
+            <a class="btn btn-light"
+               href="{% url 'records' section %}">
+                Cancel
+            </a>
+
+        </div>
+
+    </form>
+
+</div>
+
+{% endblock %}

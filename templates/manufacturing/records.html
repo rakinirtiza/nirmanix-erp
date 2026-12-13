@@ -1,0 +1,187 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }} · NIRMANIX{% endblock %}
+
+{% block content %}
+
+<section class="page-heading">
+    <div>
+        <div class="section-kicker">MASTER DATA & OPERATIONS</div>
+        <h1>{{ title }}</h1>
+        <p>Manage and review your manufacturing records.</p>
+    </div>
+
+    {% if not read_only %}
+    <a class="btn btn-primary" href="{% url 'record_create' section %}">
+        ＋ Add New
+    </a>
+    {% endif %}
+</section>
+
+<div class="panel list-panel">
+
+    <div class="list-toolbar">
+        <div>
+            <b>{{ rows|length }} records</b>
+            <span> · Updated operational register</span>
+        </div>
+
+        <input id="tableSearch" class="search-input" placeholder="Search visible records…">
+    </div>
+
+    <div class="table-responsive">
+
+        <table class="table app-table" id="recordsTable">
+
+            <thead>
+                <tr>
+                    {% for column in columns %}
+                    <th>{{ column }}</th>
+                    {% endfor %}
+                    <th class="actions-col">ACTIONS</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for row in rows %}
+
+                <tr>
+
+                    {% for cell in row.cells %}
+                    <td>{{ cell|default_if_none:"—" }}</td>
+                    {% endfor %}
+
+                    <td class="actions-cell">
+
+                        {% if section == "workorders" %}
+
+                        {% if row.status != "completed" and row.status != "cancelled" %}
+
+                        <form method="post" action="{% url 'issue_work_order' row.pk %}" class="d-inline">
+
+                            {% csrf_token %}
+
+                            <button class="btn btn-sm btn-outline-primary" {% if row.issued %}disabled{% endif %}>
+                                Issue BOM
+                            </button>
+
+                        </form>
+
+                        {% if row.issued and row.status == "in_progress" %}
+
+                        <form method="post" action="{% url 'complete_work_order' row.pk %}" class="d-inline">
+
+                            {% csrf_token %}
+
+                            <input name="produced_quantity" type="number" min="1" max="{{ row.planned }}"
+                                value="{{ row.planned }}" required class="inline-qty">
+
+                            <button class="btn btn-sm btn-outline-success">
+                                Send to QC
+                            </button>
+
+                        </form>
+
+                        {% endif %}
+
+                        {% if row.status == "qc_pending" %}
+
+                        <form method="post" action="{% url 'finalize_quality' row.pk %}" class="d-inline">
+
+                            {% csrf_token %}
+
+                            <button class="btn btn-sm btn-success">
+                                Finalize QC
+                            </button>
+
+                        </form>
+
+                        {% endif %}
+
+                        {% endif %}
+
+                        {% endif %}
+
+
+                        {% if section == "purchaseorders" and row.balance %}
+
+                        <form method="post" action="{% url 'receive_purchase_order' row.pk %}" class="receive-form">
+
+                            {% csrf_token %}
+
+                            <input name="receive_quantity" type="number" step="0.001" min="0.001"
+                                max="{{ row.balance }}" placeholder="Qty" required>
+
+                            <button class="btn btn-sm btn-outline-success">
+                                Receive
+                            </button>
+
+                        </form>
+
+                        {% endif %}
+
+
+                        {% if not read_only %}
+
+                        <a class="btn btn-sm btn-light" href="{% url 'record_edit' section row.pk %}">
+                            Edit
+                        </a>
+
+                        <a class="btn btn-sm btn-outline-danger" href="{% url 'record_delete' section row.pk %}">
+                            Delete
+                        </a>
+
+                        {% else %}
+
+                        <span class="text-secondary small">Ledger</span>
+
+                        {% endif %}
+
+                    </td>
+
+                </tr>
+
+                {% empty %}
+
+                <tr>
+                    <td colspan="20" class="empty-state">
+                        No records yet. Use “Add New” to create the first record.
+                    </td>
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+</div>
+
+{% endblock %}
+
+
+{% block scripts %}
+
+<script>
+    const search = document.getElementById('tableSearch');
+
+    if (search) {
+        search.addEventListener('input', () => {
+
+            const q = search.value.toLowerCase();
+
+            document.querySelectorAll('#recordsTable tbody tr').forEach(row => {
+
+                row.style.display = row.innerText.toLowerCase().includes(q)
+                    ? ''
+                    : 'none';
+
+            });
+
+        });
+    }
+</script>
+
+{% endblock %}

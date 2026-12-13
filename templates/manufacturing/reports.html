@@ -1,0 +1,52 @@
+{% extends "base.html" %}{% block title %}Reports · NIRMANIX{% endblock %}{% block content %}
+<section class="page-heading">
+    <div>
+        <div class="section-kicker">BUSINESS INTELLIGENCE</div>
+        <h1>Reports & Analytics</h1>
+        <p>Inventory valuation, production status and cost overview.</p>
+    </div><a class="btn btn-primary" href="{% url 'export_report' %}">↓ Export CSV</a>
+</section>
+<div class="metric-grid metric-grid-3">
+    <article class="metric-card">
+        <div class="metric-caption">RAW MATERIAL VALUE</div>
+        <div class="metric-value">{{ total_material_value|floatformat:2 }}</div>
+        <div class="metric-foot">On-hand quantity × average cost</div>
+    </article>
+    <article class="metric-card">
+        <div class="metric-caption">FINISHED GOODS VALUE</div>
+        <div class="metric-value">{{ total_finished_value|floatformat:2 }}</div>
+        <div class="metric-foot">Finished stock × selling price</div>
+    </article>
+    <article class="metric-card">
+        <div class="metric-caption">LOW STOCK ITEMS</div>
+        <div class="metric-value">{{ low_count }}</div>
+        <div class="metric-foot">Materials requiring review</div>
+    </article>
+</div>
+<div class="dashboard-grid">
+    <section class="panel p-4">
+        <h3>Production Snapshot</h3>
+        <div class="snapshot-row"><span>Completed work orders</span><b>{{ completed_count }}</b></div>
+        <div class="snapshot-row"><span>Open work orders</span><b>{{ open_count }}</b></div>
+        <div class="snapshot-row"><span>Low-stock materials</span><b>{{ low_count }}</b></div>
+    </section>
+
+    <section class="panel p-4">
+        <h3>Recent Cost Records</h3>
+
+        {% for cost in costs %}
+        <div class="snapshot-row">
+            <span>
+                {{ cost.work_order.order_no }} ·
+                {{ cost.work_order.product.name }}
+            </span>
+            <b>{{ cost.total_cost|floatformat:2 }}</b>
+        </div>
+        {% empty %}
+        <p class="text-secondary mt-3">
+            No production cost records yet.
+        </p>
+        {% endfor %}
+    </section>
+</div>
+{% endblock %}

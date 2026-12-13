@@ -1,0 +1,1156 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NIRMANIX AI Assistant</title>
+
+    <script>
+        (function () {
+            let theme = "dark";
+
+            try {
+                theme = localStorage.getItem("nirmanix-ai-theme") || "dark";
+            } catch (error) { }
+
+            document.documentElement.setAttribute(
+                "data-theme",
+                theme === "light" ? "light" : "dark"
+            );
+        })();
+    </script>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        :root {
+            color-scheme: light;
+            --page-bg: #f5f3ed;
+            --header-bg: #153f35;
+            --surface: #ffffff;
+            --surface-2: #f7f6f1;
+            --border: #e2e8e1;
+            --text: #263c34;
+            --muted: #78877e;
+            --accent: #b9815d;
+            --accent-hover: #a66e4c;
+            --ai-bg: #f0f3eb;
+            --user-bg: #eee6df;
+            --tip-bg: #f5eee7;
+            --input-bg: #ffffff;
+        }
+
+        html[data-theme="dark"] {
+            color-scheme: dark;
+            --page-bg: #10221b;
+            --header-bg: #091a13;
+            --surface: #172c23;
+            --surface-2: #1d352a;
+            --border: #2b4438;
+            --text: #f1f5ef;
+            --muted: #a6b7aa;
+            --accent: #c28c68;
+            --accent-hover: #d49c75;
+            --ai-bg: #20372b;
+            --user-bg: #3a332d;
+            --tip-bg: #263a2e;
+            --input-bg: #172c23;
+        }
+
+        html,
+        body {
+            min-height: 100%;
+        }
+
+        body {
+            margin: 0;
+            background: var(--page-bg);
+            color: var(--text);
+            font-family: Arial, Helvetica, sans-serif;
+            transition: background-color .25s ease, color .25s ease;
+        }
+
+        button,
+        textarea {
+            font: inherit;
+        }
+
+        button {
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1550px;
+            margin: 0 auto;
+            padding: 0 25px 25px;
+        }
+
+        /* HEADER */
+
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+            padding: 22px 30px;
+            color: #ffffff;
+            background: var(--header-bg);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            min-width: 0;
+        }
+
+        .brand-mark {
+            display: flex;
+            flex: 0 0 52px;
+            align-items: center;
+            justify-content: center;
+            width: 52px;
+            height: 52px;
+            border-radius: 13px;
+            background: #ffffff;
+            color: #174638;
+            font-size: 27px;
+            font-weight: 800;
+        }
+
+        .brand h1 {
+            margin: 0;
+            font-size: 29px;
+            font-weight: 800;
+        }
+
+        .brand p {
+            margin: 5px 0 0;
+            color: #c5dcd0;
+            font-size: 14px;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .header-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 42px;
+            padding: 11px 16px;
+            border: 1px solid #547064;
+            border-radius: 11px;
+            background: transparent;
+            color: #ffffff;
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color .2s ease;
+        }
+
+        .header-btn:hover {
+            background: #294b3c;
+        }
+
+        /* MAIN LAYOUT */
+
+        .assistant-layout {
+            display: grid;
+            grid-template-columns: minmax(0, 1.75fr) minmax(300px, .95fr);
+            align-items: start;
+            gap: 20px;
+        }
+
+        .chat-card,
+        .sidebar-card {
+            min-width: 0;
+            background: var(--surface);
+            border: 1px solid var(--border);
+        }
+
+        /* CHAT PANEL */
+
+        .chat-card {
+            display: flex;
+            flex-direction: column;
+            align-self: start;
+            height: auto;
+            min-height: 0;
+            padding: 25px;
+            border-radius: 0 0 17px 17px;
+        }
+
+        .chat-heading {
+            padding-bottom: 18px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .chat-heading h2 {
+            margin: 0 0 10px;
+            font-size: 23px;
+        }
+
+        .chat-heading p {
+            margin: 0;
+            color: var(--muted);
+            font-size: 14px;
+            line-height: 1.7;
+        }
+
+        /* CHAT MESSAGES */
+
+        .conversation {
+            display: flex;
+            flex: 0 1 auto;
+            flex-direction: column;
+            gap: 16px;
+            min-height: 0;
+            max-height: 460px;
+            margin: 0;
+            padding: 18px 12px 18px 5px;
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            scroll-behavior: smooth;
+            scrollbar-width: thin;
+            scrollbar-color: var(--accent) var(--surface-2);
+        }
+
+        .conversation::-webkit-scrollbar {
+            width: 7px;
+        }
+
+        .conversation::-webkit-scrollbar-track {
+            border-radius: 10px;
+            background: var(--surface-2);
+        }
+
+        .conversation::-webkit-scrollbar-thumb {
+            border-radius: 10px;
+            background: var(--accent);
+        }
+
+        .message-row {
+            display: flex;
+            width: 100%;
+            margin: 0;
+        }
+
+        .message-row.user {
+            justify-content: flex-end;
+        }
+
+        .message-row.assistant {
+            justify-content: flex-start;
+        }
+
+        .message-content {
+            min-width: 0;
+            max-width: 82%;
+            line-height: 1.7;
+        }
+
+        .message-row.assistant .message-content {
+            width: min(82%, 760px);
+            max-width: 82%;
+        }
+
+        .message-row.user .message-content {
+            width: auto;
+            max-width: 82%;
+        }
+
+        .message-label {
+            margin-bottom: 7px;
+            color: var(--muted);
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 1.4px;
+        }
+
+        .message-row.user .message-label {
+            text-align: right;
+        }
+
+
+        .bubble {
+            width: 100%;
+            padding: 15px 18px;
+            border: 1px solid var(--border);
+            border-radius: 13px;
+            color: var(--text);
+            font-size: 14px;
+            line-height: 1.8;
+            text-align: left !important;
+            white-space: normal;
+            overflow-wrap: anywhere;
+        }
+
+        .welcome-bubble {
+            width: 100%;
+            text-align: left !important;
+        }
+
+        .welcome-bubble p {
+            display: block;
+            width: 100%;
+            margin: 0 0 12px !important;
+            text-align: left !important;
+        }
+
+        .welcome-bubble p:last-child {
+            margin-bottom: 0 !important;
+        }
+
+
+        .message-row.assistant .bubble {
+            border-top-left-radius: 3px;
+            background: var(--ai-bg);
+        }
+
+        .message-row.user .bubble {
+            width: fit-content;
+            margin-left: auto;
+            border-top-right-radius: 3px;
+            background: var(--user-bg);
+        }
+
+        .message-row.pending .bubble {
+            opacity: .72;
+        }
+
+        /* CHAT INPUT */
+
+        .chat-composer {
+            margin-top: 0;
+            padding-top: 16px;
+            border-top: 1px solid var(--border);
+        }
+
+        .input-wrapper {
+            display: flex;
+            align-items: flex-end;
+            gap: 10px;
+        }
+
+        .chat-input {
+            display: block;
+            flex: 1 1 auto;
+            width: 100%;
+            min-width: 0;
+            min-height: 49px;
+            max-height: 130px;
+            padding: 13px 15px;
+            resize: none;
+            overflow-y: auto;
+            border: 1px solid var(--border);
+            border-radius: 11px;
+            outline: none;
+            background: var(--input-bg);
+            color: var(--text);
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .chat-input:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 2px rgba(185, 129, 93, .15);
+        }
+
+        .chat-input::placeholder {
+            color: var(--muted);
+        }
+
+        .send-btn {
+            flex: 0 0 auto;
+            min-width: 110px;
+            height: 49px;
+            padding: 0 17px;
+            border: 0;
+            border-radius: 10px;
+            background: var(--accent);
+            color: #ffffff;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background-color .2s ease, opacity .2s ease;
+        }
+
+        .send-btn:hover {
+            background: var(--accent-hover);
+        }
+
+        .send-btn:disabled {
+            opacity: .6;
+            cursor: not-allowed;
+        }
+
+        .composer-note {
+            margin-top: 10px;
+            color: var(--muted);
+            font-size: 11px;
+            line-height: 1.6;
+        }
+
+        /* SIDEBAR */
+
+        aside {
+            min-width: 0;
+        }
+
+        .sidebar-card {
+            margin-bottom: 18px;
+            padding: 25px;
+            border-radius: 0 0 17px 17px;
+        }
+
+        .quick-label {
+            margin-bottom: 10px;
+            color: var(--accent);
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 1.6px;
+        }
+
+        .sidebar-card h3 {
+            margin: 0 0 19px;
+            font-size: 21px;
+        }
+
+        .suggestion-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .suggestion-btn {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            width: 100%;
+            padding: 14px 15px;
+            border: 1px solid var(--border);
+            border-radius: 11px;
+            background: var(--surface-2);
+            color: var(--text);
+            font-size: 13px;
+            line-height: 1.5;
+            text-align: left;
+            cursor: pointer;
+            transition: border-color .2s ease, transform .2s ease;
+        }
+
+        .suggestion-btn:hover {
+            transform: translateY(-1px);
+            border-color: var(--accent);
+        }
+
+        .suggestion-btn span {
+            flex: 0 0 auto;
+            color: var(--accent);
+            font-size: 17px;
+        }
+
+        .suggestion-note {
+            margin-top: 16px;
+            padding: 12px;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            background: var(--tip-bg);
+            color: var(--muted);
+            font-size: 12px;
+            line-height: 1.7;
+        }
+
+        .suggestion-note strong {
+            color: var(--accent);
+        }
+
+        /* MANUFACTURING INSIGHTS */
+
+        .insight-item {
+            display: flex;
+            align-items: center;
+            gap: 13px;
+            padding: 13px 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .insight-item:last-child {
+            border-bottom: 0;
+        }
+
+        .insight-icon {
+            display: flex;
+            flex: 0 0 39px;
+            align-items: center;
+            justify-content: center;
+            width: 39px;
+            height: 39px;
+            border-radius: 10px;
+            background: var(--tip-bg);
+            color: var(--accent);
+            font-size: 17px;
+        }
+
+        .insight-item strong {
+            display: block;
+            margin-bottom: 5px;
+            font-size: 13px;
+        }
+
+        .insight-item small {
+            color: var(--muted);
+            font-size: 11px;
+        }
+
+        .footer {
+            padding: 20px 5px;
+            color: var(--muted);
+            font-size: 11px;
+        }
+
+        /* RESPONSIVE */
+
+        @media (max-width: 950px) {
+            .assistant-layout {
+                grid-template-columns: minmax(0, 1fr);
+            }
+
+            .conversation {
+                max-height: 420px;
+            }
+        }
+
+        @media (max-width: 550px) {
+            .container {
+                padding: 0 10px 15px;
+            }
+
+            .header {
+                flex-wrap: wrap;
+                padding: 17px;
+            }
+
+            .brand-mark {
+                flex-basis: 43px;
+                width: 43px;
+                height: 43px;
+                font-size: 23px;
+            }
+
+            .brand h1 {
+                font-size: 22px;
+            }
+
+            .brand p {
+                font-size: 12px;
+            }
+
+            .header-actions {
+                width: 100%;
+            }
+
+            .header-btn {
+                flex: 1 1 0;
+                text-align: center;
+            }
+
+            .chat-card,
+            .sidebar-card {
+                padding: 17px;
+            }
+
+            .message-row.assistant .message-content,
+            .message-row.user .message-content {
+                width: 95%;
+                max-width: 95%;
+            }
+
+            .input-wrapper {
+                align-items: stretch;
+                flex-direction: column;
+            }
+
+            .send-btn {
+                width: 100%;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+
+            *,
+            *::before,
+            *::after {
+                scroll-behavior: auto !important;
+                transition-duration: .01ms !important;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+
+        <!-- HEADER -->
+
+        <header class="header">
+
+            <div class="brand">
+                <div class="brand-mark">N</div>
+
+                <div>
+                    <h1>NIRMANIX AI</h1>
+                    <p>Your Manufacturing ERP Intelligence Assistant</p>
+                </div>
+            </div>
+
+            <div class="header-actions">
+
+                <a href="/" class="header-btn">
+                    ← Dashboard
+                </a>
+
+                <button type="button" class="header-btn" id="themeToggle">
+                    ☀ Light mode
+                </button>
+
+            </div>
+        </header>
+
+        <!-- MAIN CONTENT -->
+
+        <main class="assistant-layout">
+
+            <!-- CHAT PANEL -->
+
+            <section class="chat-card">
+
+                <div class="chat-heading">
+
+                    <h2>Ask NIRMANIX AI</h2>
+
+                    <p>
+                        Ask questions about inventory, production,
+                        work orders, purchasing, quality and finance.
+                        Get insights from your manufacturing ERP data.
+                    </p>
+
+                </div>
+
+                <!-- CHAT HISTORY -->
+
+                <div class="conversation" id="chatMessages" aria-live="polite" aria-relevant="additions text">
+
+                    {% if question and answer %}
+
+                    <div class="message-row user">
+
+                        <div class="message-content">
+
+                            <div class="message-label">
+                                YOU
+                            </div>
+
+                            <div class="bubble">{{ question }}</div>
+
+                        </div>
+
+                    </div>
+
+                    <div class="message-row assistant">
+
+                        <div class="message-content">
+
+                            <div class="message-label">
+                                NIRMANIX AI
+                            </div>
+
+                            <div class="bubble">{{ answer }}</div>
+
+                        </div>
+
+                    </div>
+
+                    {% else %}
+
+                    <div class="message-row assistant">
+
+                        <div class="message-content">
+
+                            <div class="message-label">
+                                NIRMANIX AI
+                            </div>
+
+
+                            <div class="bubble welcome-bubble">
+                                <p>Hello! Welcome to NIRMANIX AI.</p>
+
+                                <p>
+                                    I can help you understand your manufacturing
+                                    operations, inventory, production, purchasing,
+                                    quality and financial records.
+                                </p>
+
+                                <p>What would you like to know today?</p>
+                            </div>
+
+
+                        </div>
+
+                        {% endif %}
+
+                    </div>
+
+                    <!-- QUESTION INPUT -->
+
+                    <div class="chat-composer">
+
+                        <form id="assistantForm" data-api-url="{% url 'ai_assistant:chat_api' %}">
+
+                            {% csrf_token %}
+
+                            <div class="input-wrapper">
+
+                                <textarea name="question" id="questionInput" class="chat-input" rows="1"
+                                    placeholder="Ask a question about your ERP..."
+                                    aria-label="Ask a question about your ERP" required></textarea>
+
+                                <button type="submit" class="send-btn" id="sendButton">
+                                    Ask AI →
+                                </button>
+
+                            </div>
+
+                        </form>
+
+                        <div class="composer-note">
+                            Answers use the manufacturing ERP data available to your account.
+                        </div>
+
+                    </div>
+
+            </section>
+
+            <!-- RIGHT SIDEBAR -->
+
+            <aside>
+
+                <!-- SUGGESTED QUESTIONS -->
+
+                <section class="sidebar-card">
+
+                    <div class="quick-label">
+                        QUICK START
+                    </div>
+
+                    <h3>Suggested Questions</h3>
+
+                    <div class="suggestion-list">
+
+                        <button class="suggestion-btn" type="button"
+                            data-question="How many products are currently registered?">
+                            How many products are currently registered?
+                            <span>↗</span>
+                        </button>
+
+                        <button class="suggestion-btn" type="button"
+                            data-question="How many raw materials are registered?">
+                            How many raw materials are registered?
+                            <span>↗</span>
+                        </button>
+
+                        <button class="suggestion-btn" type="button" data-question="Show all active work orders.">
+                            Show all active work orders.
+                            <span>↗</span>
+                        </button>
+
+                        <button class="suggestion-btn" type="button"
+                            data-question="Which raw materials are low in stock?">
+                            Which raw materials are low in stock?
+                            <span>↗</span>
+                        </button>
+
+                        <button class="suggestion-btn" type="button" data-question="Show pending purchase orders.">
+                            Show pending purchase orders.
+                            <span>↗</span>
+                        </button>
+
+                        <button class="suggestion-btn" type="button" data-question="What is the total production cost?">
+                            What is the total production cost?
+                            <span>↗</span>
+                        </button>
+
+                        <button class="suggestion-btn" type="button" data-question="How many machines are available?">
+                            How many machines are available?
+                            <span>↗</span>
+                        </button>
+
+                        <button class="suggestion-btn" type="button" data-question="Give me a manufacturing summary.">
+                            Give me a manufacturing summary.
+                            <span>↗</span>
+                        </button>
+
+                    </div>
+
+                    <div class="suggestion-note">
+                        <strong>Tip:</strong>
+                        Click any suggested question to ask NIRMANIX AI instantly.
+                    </div>
+
+                </section>
+
+                <!-- INSIGHTS -->
+
+                <section class="sidebar-card">
+
+                    <div class="quick-label">
+                        WHAT I CAN DO
+                    </div>
+
+                    <h3>Manufacturing Insights</h3>
+
+                    <div class="insight-item">
+
+                        <div class="insight-icon">▤</div>
+
+                        <div>
+                            <strong>Inventory &amp; Materials</strong>
+                            <small>Stock, raw materials and products</small>
+                        </div>
+
+                    </div>
+
+                    <div class="insight-item">
+
+                        <div class="insight-icon">◇</div>
+
+                        <div>
+                            <strong>Production Performance</strong>
+                            <small>Work orders and production planning</small>
+                        </div>
+
+                    </div>
+
+                    <div class="insight-item">
+
+                        <div class="insight-icon">✓</div>
+
+                        <div>
+                            <strong>Quality Control</strong>
+                            <small>Inspection and rejection records</small>
+                        </div>
+
+                    </div>
+
+                    <div class="insight-item">
+
+                        <div class="insight-icon">▣</div>
+
+                        <div>
+                            <strong>Purchasing &amp; Finance</strong>
+                            <small>Purchase orders and production costs</small>
+                        </div>
+
+                    </div>
+
+                </section>
+
+            </aside>
+
+        </main>
+
+        <footer class="footer">
+            NIRMANIX ERP Intelligence System · Manufacturing Operations
+        </footer>
+
+    </div>
+
+    <!-- JAVASCRIPT -->
+
+    <script>
+
+        document.addEventListener("DOMContentLoaded", function () {
+
+            const root = document.documentElement;
+
+            const themeToggle =
+                document.getElementById("themeToggle");
+
+            const form =
+                document.getElementById("assistantForm");
+
+            const input =
+                document.getElementById("questionInput");
+
+            const sendButton =
+                document.getElementById("sendButton");
+
+            const chatMessages =
+                document.getElementById("chatMessages");
+
+
+            /* DARK / LIGHT MODE */
+
+            function applyTheme(theme) {
+
+                const selectedTheme =
+                    theme === "light" ? "light" : "dark";
+
+                root.setAttribute(
+                    "data-theme",
+                    selectedTheme
+                );
+
+                themeToggle.textContent =
+                    selectedTheme === "dark"
+                        ? "☀ Light mode"
+                        : "☾ Dark mode";
+
+                try {
+
+                    localStorage.setItem(
+                        "nirmanix-ai-theme",
+                        selectedTheme
+                    );
+
+                } catch (error) { }
+
+            }
+
+            applyTheme(
+                root.getAttribute("data-theme") || "dark"
+            );
+
+            themeToggle.addEventListener("click", function () {
+
+                const currentTheme =
+                    root.getAttribute("data-theme");
+
+                applyTheme(
+                    currentTheme === "dark" ? "light" : "dark"
+                );
+
+            });
+
+
+            /* ADD CHAT MESSAGE */
+
+            function addMessage(role, message, pending) {
+
+                const row = document.createElement("div");
+
+                row.className = "message-row " + role;
+
+                if (pending) {
+                    row.classList.add("pending");
+                }
+
+                const content =
+                    document.createElement("div");
+
+                content.className = "message-content";
+
+                const label =
+                    document.createElement("div");
+
+                label.className = "message-label";
+
+                label.textContent =
+                    role === "user" ? "YOU" : "NIRMANIX AI";
+
+                const bubble =
+                    document.createElement("div");
+
+                bubble.className = "bubble";
+
+                bubble.textContent = message;
+
+                content.appendChild(label);
+
+                content.appendChild(bubble);
+
+                row.appendChild(content);
+
+                chatMessages.appendChild(row);
+
+                chatMessages.scrollTop =
+                    chatMessages.scrollHeight;
+
+                return bubble;
+
+            }
+
+
+            /* SEND QUESTION TO DJANGO API */
+
+            form.addEventListener("submit", async function (event) {
+
+                event.preventDefault();
+
+                const question = input.value.trim();
+
+                if (!question || sendButton.disabled) {
+                    return;
+                }
+
+                addMessage("user", question, false);
+
+                input.value = "";
+
+                input.style.height = "49px";
+
+                sendButton.disabled = true;
+
+                sendButton.textContent = "Thinking...";
+
+                const pendingBubble = addMessage(
+                    "assistant",
+                    "NIRMANIX AI is thinking...",
+                    true
+                );
+
+                try {
+
+                    const formData = new FormData(form);
+
+                    formData.set("question", question);
+
+                    const response = await fetch(
+                        form.dataset.apiUrl,
+                        {
+                            method: "POST",
+
+                            body: formData,
+
+                            credentials: "same-origin",
+
+                            headers: {
+                                "X-Requested-With": "XMLHttpRequest",
+                                "Accept": "application/json"
+                            }
+                        }
+                    );
+
+                    const contentType =
+                        response.headers.get("content-type") || "";
+
+                    if (!contentType.includes("application/json")) {
+
+                        throw new Error(
+                            "The server did not return JSON. Check your login session and API URL."
+                        );
+
+                    }
+
+                    const data = await response.json();
+
+                    if (!response.ok) {
+
+                        throw new Error(
+                            data.answer ||
+                            data.error ||
+                            "Unable to process your request."
+                        );
+
+                    }
+
+                    pendingBubble.textContent =
+                        data.answer || "No answer received.";
+
+                } catch (error) {
+
+                    pendingBubble.textContent =
+                        "Sorry, something went wrong: " + error.message;
+
+                } finally {
+
+                    const pendingRow =
+                        pendingBubble.closest(".message-row");
+
+                    if (pendingRow) {
+                        pendingRow.classList.remove("pending");
+                    }
+
+                    sendButton.disabled = false;
+
+                    sendButton.textContent = "Ask AI →";
+
+                    input.focus();
+
+                    chatMessages.scrollTop =
+                        chatMessages.scrollHeight;
+
+                }
+
+            });
+
+
+            /* SUGGESTED QUESTIONS */
+
+            document.querySelectorAll(".suggestion-btn")
+                .forEach(function (button) {
+
+                    button.addEventListener("click", function () {
+
+                        if (sendButton.disabled) {
+                            return;
+                        }
+
+                        input.value =
+                            this.dataset.question || "";
+
+                        form.requestSubmit();
+
+                    });
+
+                });
+
+
+            /* ENTER TO SEND */
+
+            input.addEventListener("keydown", function (event) {
+
+                if (
+                    event.key === "Enter" &&
+                    !event.shiftKey
+                ) {
+
+                    event.preventDefault();
+
+                    form.requestSubmit();
+
+                }
+
+            });
+
+
+            /* AUTO RESIZE INPUT */
+
+            input.addEventListener("input", function () {
+
+                this.style.height = "49px";
+
+                this.style.height =
+                    Math.min(this.scrollHeight, 130) + "px";
+
+            });
+
+        });
+
+    </script>
+
+</body>
+
+</html>

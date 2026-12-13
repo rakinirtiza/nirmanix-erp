@@ -1,0 +1,357 @@
+{% extends "base.html" %}
+
+{% block title %}
+Employee Management · NIRMANIX
+{% endblock %}
+
+{% block content %}
+
+<!-- PAGE HEADER -->
+
+<section class="page-heading">
+
+    <div>
+        <div class="section-kicker">
+            ADMINISTRATION
+        </div>
+
+        <h1>Employee Management</h1>
+
+        <p>
+            Manage employee accounts,
+            roles and access permissions.
+        </p>
+    </div>
+
+    <div class="employee-header-actions">
+
+        <a href="{% url 'accounts:role_list' %}" class="btn btn-light">
+            Manage Roles
+        </a>
+
+        <a href="{% url 'accounts:employee_create' %}" class="btn btn-primary">
+            + Add Employee
+        </a>
+
+    </div>
+
+</section>
+
+
+<!-- EMPLOYEE TABLE -->
+
+<div class="panel list-panel">
+
+    <div class="list-toolbar">
+
+        <div>
+            <b>{{ employees|length }} Employees</b>
+            <span> · Registered ERP users</span>
+        </div>
+
+        <input type="search" id="employeeSearch" class="search-input" placeholder="Search employees..."
+            aria-label="Search employees">
+
+    </div>
+
+
+    <div class="table-responsive">
+
+        <table class="table app-table" id="employeeTable">
+
+            <thead>
+
+                <tr>
+                    <th>EMPLOYEE</th>
+                    <th>USERNAME</th>
+                    <th>ROLE</th>
+                    <th>STATUS</th>
+                    <th>ACTIONS</th>
+                </tr>
+
+            </thead>
+
+            <tbody>
+
+                {% for employee in employees %}
+
+                <tr>
+
+                    <!-- EMPLOYEE NAME -->
+
+                    <td>
+
+                        <strong>
+                            {{ employee.get_full_name|default:employee.username }}
+                        </strong>
+
+                        <div class="employee-email">
+                            {{ employee.email|default:"No email provided" }}
+                        </div>
+
+                    </td>
+
+
+                    <!-- USERNAME -->
+
+                    <td>
+                        {{ employee.username }}
+                    </td>
+
+
+                    <!-- EMPLOYEE ROLE -->
+
+                    <td>
+
+                        {% for role in employee.groups.all %}
+
+                        <span class="employee-role">
+                            {{ role.name }}
+                        </span>
+
+                        {% empty %}
+
+                        {% if not employee.is_superuser %}
+                        <span class="employee-muted">
+                            No role assigned
+                        </span>
+                        {% endif %}
+
+                        {% endfor %}
+
+                        {% if employee.is_superuser %}
+                        <span class="employee-role">
+                            Superuser
+                        </span>
+                        {% endif %}
+
+                    </td>
+
+
+                    <!-- ACCOUNT STATUS -->
+
+                    <td>
+
+                        {% if employee.is_active %}
+
+                        <span class="employee-status active">
+                            ● Active
+                        </span>
+
+                        {% else %}
+
+                        <span class="employee-status inactive">
+                            ● Inactive
+                        </span>
+
+                        {% endif %}
+
+                    </td>
+
+
+                    <!-- ACTION BUTTONS -->
+
+                    <td>
+
+                        <div class="employee-actions">
+
+                            <a href="{% url 'accounts:employee_edit' employee.pk %}" class="btn btn-sm btn-light">
+                                Edit
+                            </a>
+
+                            {% if employee.pk != request.user.pk %}
+
+                            <a href="{% url 'accounts:employee_reset_password' employee.pk %}"
+                                class="btn btn-sm btn-outline-primary">
+                                Reset Password
+                            </a>
+
+                            {% endif %}
+
+                            {% if not employee.is_superuser and employee.pk != request.user.pk %}
+
+                            <form method="post" action="{% url 'accounts:employee_toggle_active' employee.pk %}"
+                                class="employee-inline-form">
+
+                                {% csrf_token %}
+
+                                {% if employee.is_active %}
+
+                                <button type="submit" class="btn btn-sm btn-outline-danger"
+                                    onclick="return confirm('Deactivate this employee?')">
+                                    Deactivate
+                                </button>
+
+                                {% else %}
+
+                                <button type="submit" class="btn btn-sm btn-outline-success"
+                                    onclick="return confirm('Activate this employee?')">
+                                    Activate
+                                </button>
+
+                                {% endif %}
+
+                            </form>
+
+                            {% endif %}
+
+                        </div>
+
+                    </td>
+
+                </tr>
+
+                {% empty %}
+
+                <tr>
+                    <td colspan="5" class="employee-empty">
+                        No employees found.
+                    </td>
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</div>
+
+
+<!-- PAGE SPECIFIC STYLES -->
+
+<style>
+    .employee-header-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        align-items: center;
+    }
+
+    .employee-email {
+        margin-top: 5px;
+        font-size: 12px;
+        opacity: 0.7;
+    }
+
+    .employee-role {
+        display: inline-block;
+        padding: 6px 11px;
+        border-radius: 20px;
+        background: rgba(44, 163, 119, 0.15);
+        border: 1px solid rgba(44, 163, 119, 0.25);
+        color: inherit;
+        font-size: 12px;
+        font-weight: 600;
+        margin: 2px;
+    }
+
+    .employee-muted {
+        opacity: 0.65;
+        font-size: 12px;
+    }
+
+    .employee-status {
+        display: inline-block;
+        padding: 7px 12px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 700;
+    }
+
+    .employee-status.active {
+        background: rgba(40, 170, 105, 0.15);
+        border: 1px solid rgba(40, 170, 105, 0.35);
+        color: inherit;
+    }
+
+    .employee-status.inactive {
+        background: rgba(210, 65, 65, 0.13);
+        border: 1px solid rgba(210, 65, 65, 0.3);
+        color: inherit;
+    }
+
+    .employee-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 7px;
+    }
+
+    .employee-inline-form {
+        display: inline-block;
+        margin: 0;
+    }
+
+    .employee-empty {
+        text-align: center;
+        padding: 35px;
+        opacity: 0.7;
+    }
+
+    @media (max-width: 768px) {
+
+        .employee-header-actions {
+            width: 100%;
+        }
+
+        .employee-header-actions .btn {
+            flex: 1;
+            text-align: center;
+        }
+
+        .employee-actions {
+            min-width: 170px;
+        }
+    }
+</style>
+
+
+<!-- EMPLOYEE SEARCH -->
+
+{% endblock %}
+
+
+{% block scripts %}
+
+<script>
+
+    document.addEventListener("DOMContentLoaded", function () {
+
+        const searchInput =
+            document.getElementById("employeeSearch");
+
+        const table =
+            document.getElementById("employeeTable");
+
+        if (!searchInput || !table) {
+            return;
+        }
+
+        searchInput.addEventListener("input", function () {
+
+            const searchText =
+                this.value.toLowerCase().trim();
+
+            const rows =
+                table.querySelectorAll("tbody tr");
+
+            rows.forEach(function (row) {
+
+                const rowText =
+                    row.textContent.toLowerCase();
+
+                row.style.display =
+                    rowText.includes(searchText) ? "" : "none";
+
+            });
+
+        });
+
+    });
+
+</script>
+
+{% endblock %}

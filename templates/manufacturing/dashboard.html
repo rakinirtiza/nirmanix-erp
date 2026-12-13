@@ -1,0 +1,609 @@
+{% extends "base.html" %}
+{% block title %}Dashboard · NIRMANIX{% endblock %}
+
+{% block content %}
+<section class="page-heading">
+    <div>
+        <div class="section-kicker">FACTORY OPERATIONS</div>
+        <h1>Production Overview</h1>
+        <p>Track production output, active work orders, and material availability.</p>
+    </div>
+    <a class="btn btn-primary" href="{% url 'records' 'workorders' %}">
+        View Work Orders <span>→</span>
+    </a>
+</section>
+
+<!-- EXISTING OPERATIONAL KPI CARDS -->
+<div class="metric-grid">
+    <article class="metric-card stat-products">
+        <div class="metric-top">
+            <span class="metric-icon purple">▣</span>
+            <span class="metric-caption">MASTER DATA</span>
+        </div>
+        <div class="metric-value">{{ product_count }}</div>
+        <div class="metric-label">Finished Products</div>
+        <div class="metric-foot">Active product catalogue</div>
+    </article>
+
+   <article class="metric-card stat-materials">
+        <div class="metric-top">
+            <span class="metric-icon green">◈</span>
+            <span class="metric-caption">MATERIALS</span>
+        </div>
+        <div class="metric-value">{{ material_count }}</div>
+        <div class="metric-label">Raw Materials</div>
+        <div class="metric-foot">Tracked material items</div>
+    </article>
+
+    <article class="metric-card stat-orders">
+        <div class="metric-top">
+            <span class="metric-icon blue">▦</span>
+            <span class="metric-caption">SHOP FLOOR</span>
+        </div>
+        <div class="metric-value">{{ active_orders }}</div>
+        <div class="metric-label">Active Work Orders</div>
+        <div class="metric-foot">{{ completed_orders }} completed work orders</div>
+    </article>
+
+    <article class="metric-card stat-low-stock">
+        <div class="metric-top">
+            <span class="metric-icon orange">⚠</span>
+            <span class="metric-caption">REPLENISHMENT</span>
+        </div>
+        <div class="metric-value {% if low_material_count %}text-danger{% endif %}">
+            {{ low_material_count }}
+        </div>
+        <div class="metric-label">Low-stock Materials</div>
+        <div class="metric-foot">At or below reorder level</div>
+    </article>
+</div>
+
+<!-- ADVANCED ANALYTICS -->
+<section class="analytics-section">
+    <div class="analytics-heading">
+        <div>
+            <span class="section-kicker">BUSINESS INTELLIGENCE</span>
+            <h2>Factory Performance Analytics</h2>
+            <p>Manufacturing performance indicators calculated from recorded operations.</p>
+        </div>
+    </div>
+
+    <div class="metric-grid">
+        <article class="metric-card">
+            <div class="metric-top">
+                <span class="metric-icon green">↗</span>
+                <span class="metric-caption">EFFICIENCY</span>
+            </div>
+            <div class="metric-value">{{ production_efficiency|floatformat:2 }}%</div>
+            <div class="metric-label">Production Efficiency</div>
+            <div class="metric-foot">Based on completed work orders</div>
+        </article>
+
+        <article class="metric-card">
+            <div class="metric-top">
+                <span class="metric-icon orange">!</span>
+                <span class="metric-caption">QUALITY</span>
+            </div>
+            <div class="metric-value">{{ rejection_rate|floatformat:2 }}%</div>
+            <div class="metric-label">Rejection Rate</div>
+            <div class="metric-foot">Rejected units: {{ rejected_quantity|default:0 }}</div>
+        </article>
+
+        <article class="metric-card">
+            <div class="metric-top">
+                <span class="metric-icon blue">▦</span>
+                <span class="metric-caption">DAILY OUTPUT</span>
+            </div>
+            <div class="metric-value">{{ daily_output|default:0 }}</div>
+            <div class="metric-label">Today's Production</div>
+            <div class="metric-foot">Output from work orders completed today</div>
+        </article>
+
+        <article class="metric-card">
+            <div class="metric-top">
+                <span class="metric-icon purple">▦</span>
+                <span class="metric-caption">INVENTORY</span>
+            </div>
+<div class="metric-value"><span class="currency-code">BDT</span> {{ inventory_value|floatformat:2|default:"0.00" }}</div>
+            <div class="metric-label">Total Inventory Value</div>
+            <div class="metric-foot">Raw materials + finished goods</div>
+        </article>
+    </div>
+
+    <!-- PRODUCTION TARGET VS ACTUAL -->
+    <section class="panel" style="margin-bottom: 24px;">
+        <div class="panel-heading">
+            <div>
+                <h3>Production Target vs Actual</h3>
+                <p>Approved, in-progress and completed production plans</p>
+            </div>
+            <span class="metric-caption">OVERALL PROGRESS</span>
+        </div>
+
+        <div class="metric-grid">
+            <article class="metric-card">
+                <div class="metric-value">{{ production_target|default:0 }}</div>
+                <div class="metric-label">Production Target</div>
+            </article>
+
+            <article class="metric-card">
+                <div class="metric-value">{{ actual_production|default:0 }}</div>
+                <div class="metric-label">Actual Production</div>
+            </article>
+
+            <article class="metric-card">
+                <div class="metric-value">{{ remaining_production|default:0 }}</div>
+                <div class="metric-label">Remaining Quantity</div>
+            </article>
+
+            <article class="metric-card">
+                <div class="metric-value">{{ production_achievement|floatformat:2 }}%</div>
+                <div class="metric-label">Target Achievement</div>
+            </article>
+        </div>
+
+        <div
+            style="height: 12px; background: var(--border, #DEDCD1); border-radius: 999px; overflow: hidden; margin-top: 18px;">
+            <div id="productionProgressBar" data-production-width="{{ production_achievement|floatformat:0 }}"
+                style="height: 100%; width: 0%; max-width: 100%; background: var(--success, #648B70); border-radius: 999px;">
+            </div>
+        </div>
+
+        <script>
+            const progressBar = document.getElementById('productionProgressBar');
+            if (progressBar) {
+                const progress = Number(progressBar.dataset.productionWidth) || 0;
+                progressBar.style.width = Math.min(Math.max(progress, 0), 100) + '%';
+            }
+        </script>
+        <div class="metric-foot" style="margin-top: 8px;">
+            Progress is calculated from produced quantities recorded against linked work orders.
+        </div>
+    </section>
+
+    <!-- PROFESSIONAL BUSINESS OVERVIEW -->
+    <div class="business-overview-grid">
+
+        <!-- PURCHASE OVERVIEW -->
+        <section class="business-card">
+            <div class="business-card-header">
+                <div>
+                    <h3>Purchase Overview</h3>
+                    <p>Procurement performance</p>
+                </div>
+                <div class="business-card-icon" aria-hidden="true">🛒</div>
+            </div>
+            <div class="business-stat-grid">
+                <div class="business-stat">
+                    <div class="business-stat-value">{{ total_purchase_orders|default:0 }}</div>
+                    <div class="business-stat-label">Total Purchase Orders</div>
+                </div>
+                <div class="business-stat">
+                    <div class="business-stat-value">{{ pending_purchase_orders|default:0 }}</div>
+                    <div class="business-stat-label">Pending Purchase Orders</div>
+                </div>
+                <div class="business-stat business-stat-highlight" style="grid-column: 1 / -1;">
+                    <div class="business-stat-value"><span class="currency-code">BDT</span> {{ purchase_value|floatformat:2|default:"0.00" }}</div>
+                    <div class="business-stat-label">Total Received Purchase Value</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- PRODUCTION COST OVERVIEW -->
+        <section class="business-card">
+            <div class="business-card-header">
+                <div>
+                    <h3>Production Cost Overview</h3>
+                    <p>Total recorded production expenses</p>
+                </div>
+                <div class="business-card-icon" aria-hidden="true">▦</div>
+            </div>
+            <div class="business-stat business-stat-highlight">
+<div class="business-stat-value"><span class="currency-code">BDT</span> {{ total_production_cost|floatformat:2 }}</div>
+                <div class="business-stat-label">Total Production Cost</div>
+            </div>
+            <div class="metric-foot">Total recorded manufacturing expenses</div>
+        </section>
+
+        <!-- MACHINE OVERVIEW -->
+        <section class="business-card">
+            <div class="business-card-header">
+                <div>
+                    <h3>Machine Overview</h3>
+                    <p>Current machine availability</p>
+                </div>
+                <div class="business-card-icon" aria-hidden="true">⚙</div>
+            </div>
+            <div class="machine-status-row">
+                <span class="machine-status-label">Total Machines</span>
+                <span class="machine-status-value">{{ total_machines|default:0 }}</span>
+            </div>
+
+            <div class="machine-status-row">
+                <span class="machine-status-label">Available Machines</span>
+                <span class="machine-status-value" style="color: var(--success);">
+                    {{ available_machines|default:0 }}
+                </span>
+            </div>
+
+            <div class="machine-status-row">
+                <span class="machine-status-label">Under Maintenance</span>
+                <span class="machine-status-value" style="color: var(--danger);">
+                    {{ maintenance_machines|default:0 }}
+                </span>
+            </div>
+
+            <div class="machine-status-note">
+                Machine utilization will be available after machine-hour tracking is implemented.
+            </div>
+        </section>
+
+    </div>
+    <!-- END PROFESSIONAL BUSINESS OVERVIEW -->
+
+    <!-- MONTHLY REVENUE & EXPENSE -->
+    <section class="panel chart-panel" style="margin-bottom: 24px;">
+        <div class="panel-heading">
+            <div>
+                <h3>Monthly Revenue &amp; Expense</h3>
+                <p>Confirmed sales compared with recorded operating expenses</p>
+            </div>
+            <div class="metric-caption">LAST 12 ACTIVE MONTHS</div>
+        </div>
+
+        {% if finance_chart.labels %}
+        <div class="chart-wrap">
+            <canvas id="financeChart"></canvas>
+        </div>
+        {% else %}
+        <div id="financeChartEmpty" class="empty-state dashboard-empty-state">
+    <strong>No finance activity to chart yet</strong>
+    <span>
+        Confirmed sales and operating expense records
+        will appear here when available.
+    </span>
+    <div style="display: flex; justify-content: center; gap: 10px; margin-top: 16px; flex-wrap: wrap;">
+        <a class="btn btn-primary" href="{% url 'admin:manufacturing_sale_add' %}">
+            Add Sale
+        </a>
+        <a class="btn btn-outline-primary" href="{% url 'admin:manufacturing_operatingexpense_add' %}">
+            Add Expense
+        </a>
+    </div>
+</div>
+        {% endif %}
+
+    </section>
+
+    <!-- PROFIT & LOSS OVERVIEW -->
+    <section class="panel" style="margin-bottom: 24px;">
+        <div class="panel-heading">
+            <div>
+                <h3>Profit &amp; Loss Overview</h3>
+                <p>Calculated from confirmed sales, production costs and recorded operating expenses</p>
+            </div>
+            <span class="metric-caption">ALL-TIME SUMMARY</span>
+        </div>
+        <div class="business-stat-grid">
+            <div class="business-stat">
+        <div class="business-stat-value"><span class="currency-code">BDT</span> {{ total_revenue|floatformat:2}}</div>
+                <div class="business-stat-label">Total Revenue</div>
+            </div>
+            <div class="business-stat">
+                <div class="business-stat-value"><span class="currency-code">BDT</span> {{ total_production_cost|floatformat:2 }}</div>
+                <div class="business-stat-label">Production Cost</div>
+            </div>
+            <div class="business-stat">
+        <div class="business-stat-value"><span class="currency-code">BDT</span> {{total_operating_expenses|floatformat:2 }}</div>
+                <div class="business-stat-label">Operating Expenses</div>
+            </div>
+            <div class="business-stat business-stat-highlight">
+                <div class="business-stat-value"><span class="currency-code">BDT</span> {{ gross_profit|floatformat:2 }}
+                </div>
+                <div class="business-stat-label">Gross Profit (Revenue − Production Cost)</div>
+            </div>
+            <div class="business-stat business-stat-highlight" style="grid-column: 1 / -1;">
+                <div class="business-stat-value {% if net_profit < 0 %}text-danger{% else %}text-success{% endif %}">
+                    <span class="currency-code">BDT</span> {{ net_profit|floatformat:2 }}
+                </div>
+                <div class="business-stat-label">Net Profit / Loss</div>
+            </div>
+        </div>
+        <div class="metric-foot" style="margin-top: 10px;">
+            Add sales and operating expense records in Django Admin to populate these figures.
+        </div>
+    </section>
+
+
+    <section class="panel chart-panel">
+        <div class="panel-heading">
+            <div>
+                <h3>Monthly Production Trend</h3>
+                <p>Completed production quantity by month</p>
+            </div>
+        </div>
+
+        {% if monthly_chart.labels %}
+        <div class="chart-wrap">
+            <canvas id="monthlyProductionChart"></canvas>
+        </div>
+        {% else %}
+        <div id="monthlyProductionEmpty" class="empty-state dashboard-empty-state">
+            <strong>No completed production to chart yet</strong>
+            <span>
+                Monthly production trends will show after
+                a work order is completed.
+            </span>
+        </div>
+        {% endif %}
+
+    </section>
+</section>
+
+<!-- RECENT WORK ORDERS AND LOW-STOCK MATERIALS -->
+<div class="dashboard-grid">
+    <section class="panel">
+        <div class="panel-heading">
+            <div>
+                <h3>Recent Work Orders</h3>
+                <p>Latest production activity</p>
+            </div>
+            <a href="{% url 'records' 'workorders' %}">View all →</a>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table app-table">
+                <thead>
+                    <tr>
+                        <th>ORDER</th>
+                        <th>PRODUCT</th>
+                        <th>PLANNED</th>
+                        <th>DUE DATE</th>
+                        <th>STATUS</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for order in recent_orders %}
+                    <tr>
+                        <td class="fw-semibold">{{ order.order_no }}</td>
+                        <td>{{ order.product.name }}</td>
+                        <td>{{ order.planned_quantity }}</td>
+                        <td>{{ order.due_date|date:"d M Y" }}</td>
+                        <td>
+                            <span class="status-pill status-{{ order.status }}">
+                                {{ order.get_status_display }}
+                            </span>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5" class="empty-state">
+                            No work orders. Create a production work order to get started.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="panel">
+        <div class="panel-heading">
+            <div>
+                <h3>Material Reorder Watch</h3>
+                <p>Items that need attention</p>
+            </div>
+            <a href="{% url 'records' 'materials' %}">Manage →</a>
+        </div>
+
+        {% for material in low_materials %}
+        <div class="reorder-row">
+            <div>
+                <b>{{ material.name }}</b>
+                <small>{{ material.sku }} · Reorder at {{ material.reorder_level }} {{ material.unit }}</small>
+            </div>
+            <strong>{{ material.quantity_on_hand }} {{ material.unit }}</strong>
+        </div>
+        {% empty %}
+        <div class="empty-state">All materials are above their reorder levels.</div>
+        {% endfor %}
+    </section>
+</div>
+
+<!-- EXISTING CHARTS -->
+<div class="chart-grid">
+    <section class="panel chart-panel">
+        <div class="panel-heading">
+            <div>
+                <h3>Work Order Status</h3>
+                <p>Current production workload by status</p>
+            </div>
+        </div>
+        <div class="chart-wrap">
+            <canvas id="workOrderChart"></canvas>
+        </div>
+    </section>
+
+    <section class="panel chart-panel">
+        <div class="panel-heading">
+            <div>
+                <h3>Material Stock Overview</h3>
+                <p>On-hand quantity across top materials</p>
+            </div>
+        </div>
+        <div class="chart-wrap">
+            <canvas id="materialChart"></canvas>
+        </div>
+    </section>
+</div>
+
+<!-- CHART DATA -->
+{{ status_chart|json_script:"status-chart-data" }}
+{{ material_chart|json_script:"material-chart-data" }}
+{{ monthly_chart|json_script:"monthly-chart-data" }}
+{{ finance_chart|json_script:"finance-chart-data" }}
+
+<!-- QUICK ACTIONS -->
+<div class="quick-grid">
+    <a class="quick-card" href="{% url 'record_create' 'plans' %}">
+        <span>＋</span>
+        <div><b>New Production Plan</b><small>Schedule a production run</small></div>
+    </a>
+    <a class="quick-card" href="{% url 'record_create' 'workorders' %}">
+        <span>＋</span>
+        <div><b>Create Work Order</b><small>Start a shop-floor job</small></div>
+    </a>
+    <a class="quick-card" href="{% url 'record_create' 'purchaseorders' %}">
+        <span>＋</span>
+        <div><b>New Purchase Order</b><small>Procure raw materials</small></div>
+    </a>
+    <a class="quick-card" href="{% url 'reports' %}">
+        <span>↗</span>
+        <div><b>View Reports</b><small>Review operations metrics</small></div>
+    </a>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    (function () {
+        const statusElement = document.getElementById('status-chart-data');
+        const materialElement = document.getElementById('material-chart-data');
+        const monthlyElement = document.getElementById('monthly-chart-data');
+
+        const statusData = statusElement ? JSON.parse(statusElement.textContent) : { labels: [], values: [] };
+        const materialData = materialElement ? JSON.parse(materialElement.textContent) : { labels: [], values: [] };
+        const monthlyData = monthlyElement ? JSON.parse(monthlyElement.textContent) : { labels: [], values: [] };
+
+        const palette = [
+            '#C87950',
+            '#648B70',
+            '#527A70',
+            '#D9A441',
+            '#C65D52',
+            '#A95F3C'
+        ];
+
+        const workOrderCanvas = document.getElementById('workOrderChart');
+        if (workOrderCanvas) {
+            new Chart(workOrderCanvas, {
+                type: 'doughnut',
+                data: {
+                    labels: statusData.labels,
+                    datasets: [{
+                        data: statusData.values,
+                        backgroundColor: palette,
+                        borderWidth: 0,
+                        hoverOffset: 5
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { usePointStyle: true, boxWidth: 7, padding: 16 }
+                        }
+                    }
+                }
+            });
+        }
+
+        const materialCanvas = document.getElementById('materialChart');
+        if (materialCanvas) {
+            new Chart(materialCanvas, {
+                type: 'bar',
+                data: {
+                    labels: materialData.labels,
+                    datasets: [{
+                        label: 'On-hand quantity',
+                        data: materialData.values,
+                        backgroundColor: palette,
+                        borderRadius: 7,
+                        maxBarThickness: 34
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { grid: { display: false } },
+                        y: { beginAtZero: true, grid: { color: '#edf0f6' } }
+                    }
+                }
+            });
+        }
+
+        const monthlyCanvas = document.getElementById('monthlyProductionChart');
+        if (monthlyCanvas && monthlyData.labels.length > 0) {
+            new Chart(monthlyCanvas, {
+                type: 'line',
+                data: {
+                    labels: monthlyData.labels,
+                    datasets: [{
+                        label: 'Produced Units',
+                        data: monthlyData.values,
+                        borderColor: '#C87950',
+                        backgroundColor: 'rgba(200, 121, 80, 0.15)',
+                        fill: true,
+                        tension: 0.35,
+                        pointRadius: 4,
+                        pointHoverRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: true } },
+                    scales: { y: { beginAtZero: true } }
+                }
+            });
+        } else {
+            const emptyMessage = document.getElementById('monthlyProductionEmpty');
+            if (emptyMessage) emptyMessage.hidden = false;
+            if (monthlyCanvas) monthlyCanvas.style.display = 'none';
+        }
+
+        const financeElement = document.getElementById('finance-chart-data');
+        const financeData = financeElement ? JSON.parse(financeElement.textContent) : { labels: [], revenue: [], expenses: [] };
+        const financeCanvas = document.getElementById('financeChart');
+
+        if (financeCanvas && financeData.labels.length > 0) {
+            new Chart(financeCanvas, {
+                type: 'bar',
+                data: {
+                    labels: financeData.labels,
+                    datasets: [
+                        {
+                            label: 'Revenue',
+                            data: financeData.revenue,
+                            backgroundColor: '#648B70',
+                            borderRadius: 6
+                        },
+                        {
+                            label: 'Operating Expenses',
+                            data: financeData.expenses,
+                            backgroundColor: '#C87950',
+                            borderRadius: 6
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: 'bottom' } },
+                    scales: { y: { beginAtZero: true } }
+                }
+            });
+        } else {
+            if (financeCanvas) financeCanvas.style.display = 'none';
+            const financeEmpty = document.getElementById('financeChartEmpty');
+            if (financeEmpty) financeEmpty.hidden = false;
+        }
+
+    })();
+</script>
+{% endblock %}

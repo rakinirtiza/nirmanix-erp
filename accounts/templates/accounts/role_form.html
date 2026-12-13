@@ -1,0 +1,394 @@
+{% extends "base.html" %}
+
+{% block title %}
+{{ page_title }} · NIRMANIX
+{% endblock %}
+
+{% block content %}
+
+<!-- PAGE HEADER -->
+
+<section class="page-heading">
+
+    <div>
+        <div class="section-kicker">
+            ADMINISTRATION
+        </div>
+
+        <h1>{{ page_title }}</h1>
+
+        <p>
+            Configure employee roles and
+            manufacturing ERP access permissions.
+        </p>
+    </div>
+
+    <a href="{% url 'accounts:role_list' %}" class="btn btn-light">
+        ← Back to Roles
+    </a>
+
+</section>
+
+
+<!-- ROLE FORM -->
+
+<div class="panel role-form-panel">
+
+    <div class="role-form-heading">
+
+        <h3>Role Information</h3>
+
+        <p>
+            Define a role name and select the
+            permissions assigned to employees
+            with this role.
+        </p>
+
+    </div>
+
+    <form method="post" id="roleForm">
+
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+
+        <div class="alert alert-danger">
+            {{ form.non_field_errors }}
+        </div>
+
+        {% endif %}
+
+
+        <!-- ROLE NAME -->
+
+        <div class="role-field">
+
+            <label for="{{ form.name.id_for_label }}">
+                Role Name
+                <span class="required">*</span>
+            </label>
+
+            {{ form.name }}
+
+            {% for error in form.name.errors %}
+            <div class="role-error">
+                {{ error }}
+            </div>
+            {% endfor %}
+
+            <small>
+                Example: Production Operator,
+                Inventory Manager or QC Inspector.
+            </small>
+
+        </div>
+
+
+        <!-- PERMISSIONS -->
+
+        <div class="role-permission-section">
+
+            <div class="role-permission-heading">
+
+                <h3>Access Permissions</h3>
+
+                <p>
+                    Select the manufacturing operations
+                    this role is allowed to perform.
+                </p>
+
+            </div>
+
+
+            <div class="permission-guide">
+
+                <div class="permission-guide-title">
+                    Permission Types
+                </div>
+
+                <div class="permission-guide-grid">
+
+                    <div class="permission-guide-item">
+                        <strong>View</strong>
+                        <span>Read existing records</span>
+                    </div>
+
+                    <div class="permission-guide-item">
+                        <strong>Add</strong>
+                        <span>Create new records</span>
+                    </div>
+
+                    <div class="permission-guide-item">
+                        <strong>Change</strong>
+                        <span>Edit existing records</span>
+                    </div>
+
+                    <div class="permission-guide-item">
+                        <strong>Delete</strong>
+                        <span>Remove records</span>
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <!-- PERMISSION SELECTION -->
+
+            <div class="role-field">
+
+                <label for="{{ form.permissions.id_for_label }}">
+                    Manufacturing Permissions
+                </label>
+
+                <div class="role-permission-select">
+                    {{ form.permissions }}
+                </div>
+
+                {% for error in form.permissions.errors %}
+                <div class="role-error">
+                    {{ error }}
+                </div>
+                {% endfor %}
+
+                <small>
+                    Hold Ctrl and click to select or
+                    deselect multiple permissions.
+                </small>
+
+            </div>
+
+        </div>
+
+
+        <!-- SECURITY INFORMATION -->
+
+        <div class="role-security-note">
+
+            <strong>
+                Security Information
+            </strong>
+
+            <p>
+                Assign only the permissions required
+                for this role. Avoid giving unnecessary
+                Delete or Change permissions.
+            </p>
+
+            <p>
+                Permission settings must also be enforced
+                by the ERP backend before they can
+                restrict access to records.
+            </p>
+
+        </div>
+
+
+        <!-- FORM ACTIONS -->
+
+        <div class="role-form-actions">
+
+            <button type="submit" class="btn btn-primary">
+
+                {{ submit_label }}
+
+            </button>
+
+            <a href="{% url 'accounts:role_list' %}" class="btn btn-light">
+
+                Cancel
+
+            </a>
+
+        </div>
+
+    </form>
+
+</div>
+
+
+<!-- PAGE STYLING -->
+
+<style>
+    .role-form-panel {
+        max-width: 1050px;
+        padding: 30px;
+    }
+
+    .role-form-heading {
+        margin-bottom: 28px;
+        padding-bottom: 20px;
+        border-bottom: 1px solid var(--border, rgba(128, 128, 128, .2));
+    }
+
+    .role-form-heading h3 {
+        margin: 0 0 10px;
+        font-size: 22px;
+        font-weight: 700;
+    }
+
+    .role-form-heading p {
+        margin: 0;
+        font-size: 13px;
+        opacity: .75;
+        line-height: 1.7;
+    }
+
+    .role-field {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        margin-bottom: 25px;
+    }
+
+    .role-field label {
+        font-size: 14px;
+        font-weight: 700;
+    }
+
+    .role-field input,
+    .role-field select {
+        width: 100%;
+        min-height: 46px;
+        padding: 12px;
+        border: 1px solid var(--border, rgba(128, 128, 128, .3));
+        border-radius: 10px;
+        color: inherit;
+        background: transparent;
+        font: inherit;
+    }
+
+    .role-field input:focus,
+    .role-field select:focus {
+        outline: 2px solid #218766;
+        outline-offset: 1px;
+    }
+
+    .role-field small {
+        font-size: 12px;
+        opacity: .75;
+        line-height: 1.6;
+    }
+
+    .role-field .required {
+        color: #eb5757;
+    }
+
+    .role-error {
+        color: #f16c6c;
+        font-size: 12px;
+    }
+
+    .role-permission-section {
+        margin-top: 30px;
+        padding-top: 25px;
+        border-top: 1px solid var(--border, rgba(128, 128, 128, .2));
+    }
+
+    .role-permission-heading h3 {
+        margin: 0 0 8px;
+        font-size: 20px;
+    }
+
+    .role-permission-heading p {
+        margin: 0 0 23px;
+        font-size: 13px;
+        opacity: .75;
+    }
+
+    .permission-guide {
+        padding: 20px;
+        margin-bottom: 24px;
+        background: rgba(37, 145, 105, .08);
+        border: 1px solid rgba(37, 145, 105, .2);
+        border-radius: 12px;
+    }
+
+    .permission-guide-title {
+        font-size: 13px;
+        font-weight: 700;
+        margin-bottom: 15px;
+    }
+
+    .permission-guide-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 12px;
+    }
+
+    .permission-guide-item {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+
+    .permission-guide-item strong {
+        font-size: 13px;
+    }
+
+    .permission-guide-item span {
+        font-size: 11px;
+        opacity: .75;
+        line-height: 1.5;
+    }
+
+    .role-permission-select select {
+        display: block;
+        width: 100%;
+        min-height: 280px;
+        padding: 10px;
+        border-radius: 10px;
+        background: transparent;
+        color: inherit;
+    }
+
+    .role-permission-select select option {
+        padding: 7px;
+        background: var(--surface, #172c23);
+        color: var(--text, #f1f5ef);
+    }
+
+    .role-security-note {
+        padding: 18px;
+        margin-top: 20px;
+        border-radius: 12px;
+        background: rgba(215, 158, 60, .10);
+        border: 1px solid rgba(215, 158, 60, .25);
+    }
+
+    .role-security-note strong {
+        display: block;
+        margin-bottom: 9px;
+        font-size: 14px;
+    }
+
+    .role-security-note p {
+        font-size: 12px;
+        line-height: 1.7;
+        margin: 6px 0;
+        opacity: .85;
+    }
+
+    .role-form-actions {
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-top: 28px;
+        padding-top: 22px;
+        border-top: 1px solid var(--border, rgba(128, 128, 128, .2));
+    }
+
+    @media (max-width: 700px) {
+
+        .role-form-panel {
+            padding: 18px;
+        }
+
+        .permission-guide-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+
+    }
+</style>
+
+{% endblock %}
