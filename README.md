@@ -1,3 +1,6 @@
+# LIVE LINK : https://nirmanix-erp.onrender.com/
+
+
 # NIRMANIX Manufacturing ERP — Complete Local Edition
 
 NIRMANIX is a Django-based manufacturing operations application designed around a garments factory demo workflow. This package replaces the earlier incomplete MVP and fixes the Django template issue by preparing table columns and row values in Python views (templates do not access `_meta`).
