@@ -44,8 +44,7 @@ def signup_assignable_roles(user):
 
 
 def signup(request):
-    if request.user.is_authenticated:
-        return redirect("dashboard")
+    
 
     form = PublicSignupForm(request.POST or None)
 
