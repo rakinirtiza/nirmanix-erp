@@ -28,6 +28,9 @@ Employee Management · NIRMANIX
         <a href="{% url 'accounts:role_list' %}" class="btn btn-light">
             Manage Roles
         </a>
+        <a href="{% url 'accounts:pending_approvals' %}" class="btn btn-outline-primary">
+            Pending Approvals · {{ pending_signup_count }}
+        </a>
 
         <a href="{% url 'accounts:employee_create' %}" class="btn btn-primary">
             + Add Employee

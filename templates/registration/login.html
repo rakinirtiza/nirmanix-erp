@@ -29,7 +29,13 @@
 
             <form method="post">
                 {% csrf_token %}
-
+                {% if messages %}
+                {% for message in messages %}
+                <div class="alert alert-success" role="alert">
+                    {{ message }}
+                </div>
+                {% endfor %}
+                {% endif %}
                 {% if form.errors %}
                 <div class="alert alert-danger" role="alert">
                     Username or password is incorrect.
@@ -48,9 +54,13 @@
 
                 <button type="submit" class="login-submit">
                     <span>Sign in</span>
-                  
+
                 </button>
             </form>
+            <p class="login-signup-link">
+                Don't have an account?
+                <a href="{% url 'signup' %}">Create an account</a>
+            </p>
 
             <div class="login-footer">NIRMANIX · Manufacturing ERP</div>
         </section>

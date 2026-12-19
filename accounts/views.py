@@ -7,22 +7,62 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import SetPasswordForm
 from django.contrib.auth.models import Group
 from django.core.exceptions import PermissionDenied
+from django.db import transaction
 from django.shortcuts import (
     render,
     redirect,
     get_object_or_404
 )
 from django.views.decorators.http import require_POST
-
 from .forms import (
     EmployeeCreateForm,
     EmployeeUpdateForm,
-    RoleForm
+    PublicSignupForm,
+    RoleForm,
+    SignupApprovalForm,
 )
 
 User = get_user_model()
 
 ADMIN_GROUP_NAME = "ERP Administrator"
+
+def pending_signup_users():
+    return (
+        User.objects
+        .filter(
+            is_active=False,
+            is_superuser=False,
+            groups__isnull=True,
+        )
+        .distinct()
+        .order_by("date_joined", "username")
+    )
+
+
+def signup_assignable_roles(user):
+    return allowed_roles(user).exclude(name=ADMIN_GROUP_NAME)
+
+
+def signup(request):
+    if request.user.is_authenticated:
+        return redirect("dashboard")
+
+    form = PublicSignupForm(request.POST or None)
+
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(
+            request,
+            "Your account request has been submitted. "
+            "You can sign in after an administrator approves it.",
+        )
+        return redirect("login")
+
+    return render(
+        request,
+        "registration/signup.html",
+        {"form": form},
+    )
 
 
 # ---------------------------------
@@ -95,10 +135,57 @@ def employee_list(request):
         request,
         "accounts/employee_list.html",
         {
-            "employees": employees
+           "employees": employees,
+"pending_signup_count": pending_signup_users().count(),
         }
     )
+@erp_admin_required
+def pending_approvals(request):
+    roles = signup_assignable_roles(request.user)
 
+    return render(
+        request,
+        "accounts/pending_approvals.html",
+        {
+            "pending_users": pending_signup_users(),
+            "roles": roles,
+        },
+    )
+
+
+@erp_admin_required
+@require_POST
+def approve_signup(request, pk):
+    employee = get_object_or_404(
+        pending_signup_users(),
+        pk=pk,
+    )
+
+    form = SignupApprovalForm(
+        request.POST,
+        available_roles=signup_assignable_roles(request.user),
+    )
+
+    if not form.is_valid():
+        messages.error(
+            request,
+            "Choose a valid role before approving this account.",
+        )
+        return redirect("accounts:pending_approvals")
+
+    role = form.cleaned_data["role"]
+
+    with transaction.atomic():
+        employee.groups.set([role])
+        employee.is_active = True
+        employee.save(update_fields=["is_active"])
+
+    messages.success(
+        request,
+        f"Account '{employee.username}' approved and assigned "
+        f"the {role.name} role.",
+    )
+    return redirect("accounts:pending_approvals")
 
 # ---------------------------------
 # CREATE EMPLOYEE
@@ -227,9 +314,17 @@ def employee_toggle_active(request, pk):
 
     if employee.is_superuser:
 
+    
+
         raise PermissionDenied(
             "Superuser accounts cannot be changed here."
         )
+    if not employee.is_active and not employee.groups.exists():
+        messages.error(
+            request,
+            "Assign a role and approve this signup from Pending Approvals.",
+        )
+        return redirect("accounts:employee_list")
 
     if (
         not request.user.is_superuser

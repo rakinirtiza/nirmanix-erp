@@ -54,4 +54,15 @@ urlpatterns = [
         name="role_edit"
     ),
 
+    path(
+    "pending-approvals/",
+    views.pending_approvals,
+    name="pending_approvals",
+),
+path(
+    "pending-approvals/<int:pk>/approve/",
+    views.approve_signup,
+    name="approve_signup",
+),
+
 ]

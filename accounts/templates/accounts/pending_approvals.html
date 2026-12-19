@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+
+{% block title %}Pending Approvals · NIRMANIX{% endblock %}
+
+{% block content %}
+<section class="page-heading">
+    <div>
+        <div class="section-kicker">ADMINISTRATION</div>
+        <h1>Pending Account Approvals</h1>
+        <p>Review signup requests, assign a role and approve workspace access.</p>
+    </div>
+
+    <a href="{% url 'accounts:employee_list' %}" class="btn btn-light">
+        Back to Employees
+    </a>
+</section>
+
+<div class="panel list-panel">
+    <div class="list-toolbar">
+        <div>
+            <b>{{ pending_users|length }} Requests</b>
+            <span> · Awaiting administrator approval</span>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table app-table">
+            <thead>
+                <tr>
+                    <th>NAME</th>
+                    <th>USERNAME</th>
+                    <th>EMAIL</th>
+                    <th>ASSIGN ROLE &amp; APPROVE</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for employee in pending_users %}
+                <tr>
+                    <td>
+                        {{ employee.get_full_name|default:"Name not provided" }}
+                    </td>
+                    <td>{{ employee.username }}</td>
+                    <td>{{ employee.email|default:"No email provided" }}</td>
+                    <td>
+                        <form
+                            method="post"
+                            action="{% url 'accounts:approve_signup' employee.pk %}"
+                            class="approval-form"
+                        >
+                            {% csrf_token %}
+
+                            <select
+                                name="role"
+                                class="form-select form-select-sm"
+                                required
+                                aria-label="Role for {{ employee.username }}"
+                            >
+                                <option value="">Choose role</option>
+                                {% for role in roles %}
+                                <option value="{{ role.pk }}">
+                                    {{ role.name }}
+                                </option>
+                                {% endfor %}
+                            </select>
+
+                            <button
+                                type="submit"
+                                class="btn btn-sm btn-primary"
+                                {% if not roles %}disabled{% endif %}
+                            >
+                                Approve
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+
+                {% empty %}
+                <tr>
+                    <td colspan="4" class="employee-empty">
+                        There are no signup requests waiting for approval.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<style>
+    .approval-form {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 250px;
+    }
+
+    .approval-form select {
+        max-width: 230px;
+    }
+</style>
+{% endblock %}
